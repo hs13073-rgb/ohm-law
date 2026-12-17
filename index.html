@@ -11,7 +11,8 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px so
 .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 canvas{width:100%;border:1px dashed #8896a8;border-radius:8px;touch-action:none;display:block}
 svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:manipulation}
-@media print{body{background:#fff;font-size:13px}main{max-width:none;padding:0}section{border:1px solid #ccc;break-inside:avoid}.no{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#graph{max-width:340px}}
+.bd{max-width:460px;margin:10px auto;break-inside:avoid}.bd>svg{border:1px dashed #8896a8;border-radius:8px}
+@media print{.bd{max-width:300px}body{background:#fff;font-size:13px}main{max-width:none;padding:0}section{border:1px solid #ccc;break-inside:avoid}.no{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#graph{max-width:340px}}
 </style></head><body><main>
 <h1>實驗 4·4　歐姆定律</h1>
 <section><div class="g"><label>班級 <input id="cls"></label><label>座號 <input id="no" inputmode="numeric"></label><label>姓名 <input id="name"></label></div></section>
@@ -23,7 +24,8 @@ svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:man
 測量電阻器兩端的電壓，應選用 <select id="mv" data-o="伏特計|毫安培計"></select><br>
 測量通過電阻器的電流，應選用 <select id="ma" data-o="伏特計|毫安培計"></select><br>
 可驗證假設的計畫：<select id="plan" data-o="用1～3個電池，測量不同電壓時通過電阻器的電流|用1～3個電阻器，測量不同電阻時通過電阻器的電流"></select>
-<div class="g"><div>測電壓的電路圖<canvas id="c1" width="320" height="200"></canvas></div><div>測電流的電路圖<canvas id="c2" width="320" height="200"></canvas></div><div>完整規畫電路圖<canvas id="c3" width="320" height="200"></canvas></div></div></section>
+<p class="no">組裝方式：按元件按鈕加入，拖曳移動；依序點兩個圓形端點接線。點元件後可旋轉或刪除，點導線可刪除導線。</p>
+<div class="bd" id="c1"><b>測電壓的電路圖</b></div><div class="bd" id="c2"><b>測電流的電路圖</b></div><div class="bd" id="c3"><b>完整規畫電路圖</b></div></section>
 <section><h2>線上實驗</h2>
 <div class="no"><div class="g"><label>伏特計與電阻器<br><select id="sv" data-o="串聯|並聯"></select></label><label>毫安培計與電阻器<br><select id="sa" data-o="串聯|並聯"></select></label><label>電池個數<br><select id="bat"><option>1<option>2<option>3</select></label></div>
 <p><button id="sw">按下開關</button> <span id="msg" role="status"></span></p>
@@ -54,13 +56,31 @@ document.querySelectorAll('.var').forEach(e=>e.innerHTML=opts(['電阻器兩端�
 $('tb').innerHTML=[['V','電壓 V (V)'],['I','電流 I (mA)'],['R','電阻 R (Ω)']].map(([k,t])=>`<tr><th>${t}`+[1,2,3].map(n=>`<td><input id="${k}${n}" inputmode="decimal" aria-label="${t} ${n}個電池">`).join('')).join('');
 const fields=[...document.querySelectorAll('input,select')].filter(e=>e.id!='bat');
 fields.forEach(e=>{e.value=S.f[e.id]||'';e.addEventListener('input',()=>{S.f[e.id]=e.value;save()})});
-['c1','c2','c3'].forEach(id=>{const c=$(id),x=c.getContext('2d');let d=false;x.lineWidth=2.5;x.lineCap='round';
-if(S.c[id]){const i=new Image;i.onload=()=>x.drawImage(i,0,0);i.src=S.c[id]}
-const p=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*320/r.width,(e.clientY-r.top)*200/r.height]};
-c.onpointerdown=e=>{d=true;c.setPointerCapture(e.pointerId);x.beginPath();x.moveTo(...p(e))};
-c.onpointermove=e=>{if(d){x.lineTo(...p(e));x.stroke()}};
-c.onpointerup=c.onpointercancel=()=>{d=false;S.c[id]=c.toDataURL();save()};
-const b=document.createElement('button');b.textContent='清除重畫';b.className='no';b.onclick=()=>{x.clearRect(0,0,320,200);delete S.c[id];save()};c.after(b)});
+S.b=S.b||{};
+const SYM={電池:'M-30 0H-4M-4-15V15M4-7V7M4 0H30',開關:'M-30 0H-14L12-13M14 0H30',電阻器:'M-30 0H-18L-15-8L-9 8L-3-8L3 8L9-8L15 8L18 0H30',伏特計:'M-30 0H-14M14 0H30M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0',毫安培計:'M-30 0H-14M14 0H30M-14 0a14 14 0 1 0 28 0a14 14 0 1 0-28 0'};
+['c1','c2','c3'].forEach(id=>{const d=S.b[id]=S.b[id]||{p:[],w:[],n:0};const box=$(id),bar=document.createElement('div');bar.className='no';
+box.insertAdjacentHTML('beforeend','<svg viewBox="0 0 320 240" font-size="12" text-anchor="middle"></svg>');const v=box.lastChild;box.append(bar);
+let sel=null,from=null,drag=null,moved=false;
+const end=(p,k)=>{const o=k?30:-30;return p.r?[p.x,p.y+o]:[p.x+o,p.y]};
+const draw=()=>{const P=i=>d.p.find(p=>p.i==i);
+v.innerHTML=d.w.map(([i,k,j,l],n)=>{const A=P(i),a=end(A,k),b=end(P(j),l),out=k?1:-1,h=A.r?(b[1]-a[1])*out<=0:(b[0]-a[0])*out>0,path=`M${a}${h?`H${b[0]}V${b[1]}`:`V${b[1]}H${b[0]}`}`;return `<path d="${path}" fill="none" stroke="#17263a" stroke-width="2"/><path data-w="${n}" d="${path}" fill="none" stroke="transparent" stroke-width="12"/>`}).join('')+
+d.p.map(p=>`<g data-i="${p.i}" style="cursor:grab" transform="translate(${p.x},${p.y})"><g transform="rotate(${p.r?90:0})"><rect x="-22" y="-18" width="44" height="36" rx="5" fill="${sel==p.i?'#ffe9a0':'transparent'}"/><path d="${SYM[p.t]}" fill="none" stroke="#17263a" stroke-width="2"/></g>${p.t=='伏特計'?'<text y="4">V</text>':p.t=='毫安培計'?'<text y="4">A</text>':p.t=='電池'?`<text x="${p.r?22:-14}" y="${p.r?-12:-10}">＋</text>`:''}</g>`+
+[0,1].map(k=>{const [x,y]=end(p,k),used=d.w.some(([i,a,j,b])=>i==p.i&&a==k||j==p.i&&b==k),act=from&&from[0]==p.i&&from[1]==k;return `<circle cx="${x}" cy="${y}" r="3" fill="${used?'#17263a':'#fff'}" stroke="#17263a"/><circle class="no" data-t="${p.i},${k}" cx="${x}" cy="${y}" r="10" fill="${act?'#d22':'transparent'}" stroke="#d28a00"/>`}).join('')).join('')};
+const btn=(t,f)=>{const e=document.createElement('button');e.textContent=t;e.style.margin='3px';e.onclick=()=>{f();save();draw()};bar.append(e)};
+Object.keys(SYM).forEach(t=>btn('＋'+t,()=>{const n=d.p.length;sel=d.n;d.p.push({i:d.n++,t,x:70+n%3*90,y:40+(n/3|0)%3*80,r:0})}));
+btn('旋轉',()=>{const p=d.p.find(p=>p.i==sel);if(p)p.r^=1});
+btn('刪除元件',()=>{d.p=d.p.filter(p=>p.i!=sel);d.w=d.w.filter(w=>w[0]!=sel&&w[2]!=sel);sel=from=null});
+btn('全部清除',()=>{d.p=[];d.w=[];sel=from=null});
+const pos=e=>{const b=v.getBoundingClientRect(),f=320/b.width;return[(e.clientX-b.left)*f,(e.clientY-b.top)*f]};
+v.onpointerdown=e=>{const t=e.target.closest('[data-t]'),w=e.target.closest('[data-w]'),g=e.target.closest('[data-i]');
+if(t){const [i,k]=t.dataset.t.split(',').map(Number);if(from&&from[0]!=i){d.w.push([...from,i,k]);from=null}else from=[i,k];save()}
+else if(w){d.w.splice(+w.dataset.w,1);save()}
+else if(g){sel=+g.dataset.i;drag=d.p.find(p=>p.i==sel);moved=false;v.setPointerCapture(e.pointerId)}
+else sel=from=null;draw()};
+v.onpointermove=e=>{if(!drag)return;const [x,y]=pos(e);if(!moved&&Math.hypot(x-drag.x,y-drag.y)<12)return;moved=true;drag.x=Math.max(30,Math.min(290,Math.round(x/10)*10));drag.y=Math.max(30,Math.min(210,Math.round(y/10)*10));draw()};
+v.onpointerup=v.onpointercancel=()=>{if(drag){drag=null;save()}};
+v.addEventListener('touchstart',e=>{if(e.target.closest('[data-i],[data-t]'))e.preventDefault()},{passive:false});
+draw()});
 let on=false,V=0,I=0;
 const gauge=(x,name,val,max,u)=>{const a=(-60+120*val/max)*Math.PI/180;return `<g transform="translate(${x},70)"><rect x="-60" y="-55" width="120" height="100" rx="8" fill="#fff6d6" stroke="#17263a"/><path d="M-43 -5A50 50 0 0 1 43 -5" fill="none" stroke="#17263a" stroke-width="3" stroke-dasharray="2 6"/><line x1="0" y1="20" x2="${50*Math.sin(a)}" y2="${20-50*Math.cos(a)}" stroke="#d22" stroke-width="3"/><text y="38">${name} ${val.toFixed(u=='V'?2:1)} ${u}</text></g>`};
 function lab(){const n=+$('bat').value;let b='';for(let i=0;i<n;i++)b+=`<rect x="${180-n*27+i*54}" y="180" width="48" height="26" fill="#f2b705" stroke="#17263a"/><text x="${204-n*27+i*54}" y="198">1.5V +</text>`;
