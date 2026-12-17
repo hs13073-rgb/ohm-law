@@ -27,9 +27,11 @@ svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:man
 <p class="no">組裝方式：按元件按鈕加入，拖曳移動；依序點兩個圓形端點接線。點元件後可旋轉或刪除，點導線可刪除導線。</p>
 <div class="bd" id="c1"><b>測電壓的電路圖</b></div><div class="bd" id="c2"><b>測電流的電路圖</b></div><div class="bd" id="c3"><b>完整規畫電路圖</b></div></section>
 <section><h2>線上實驗</h2>
-<div class="no"><div class="g"><label>伏特計與電阻器<br><select id="sv" data-o="串聯|並聯"></select></label><label>毫安培計與電阻器<br><select id="sa" data-o="串聯|並聯"></select></label><label>電池個數<br><select id="bat"><option>1<option>2<option>3</select></label></div>
-<p><button id="sw">按下開關</button> <span id="msg" role="status"></span></p>
-<svg id="lab" viewBox="0 0 360 230" style="max-width:520px;margin:auto" font-size="13" text-anchor="middle"></svg>
+<div class="no"><p>依序點兩個接頭接上導線，點導線可拆除。接成通路並按下開關後，依指針位置自行讀數。</p>
+<label>電池個數 <select id="bat"><option>1<option>2<option>3</select></label> <button id="sw">按下開關</button> <button id="cut">拆除全部導線</button>
+<p id="msg" role="status" style="color:#c00;min-height:1.7em;margin:6px 0"></p>
+<svg id="lab" viewBox="0 0 400 400" style="max-width:720px;margin:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none" font-size="12" text-anchor="middle"></svg>
+<p><b>放大讀數</b></p><div class="g"><svg id="bigV" viewBox="0 0 195 140" text-anchor="middle"></svg><svg id="bigA" viewBox="0 0 195 140" text-anchor="middle"></svg></div></div>
 <p><b>三用電表</b>：點旋鈕旁的文字選檔位，拖曳紅、黑測試棒的尖端到圓形接點上。</p>
 <svg id="dmm" viewBox="0 0 360 420" style="max-width:460px;margin:auto;user-select:none;-webkit-user-select:none" font-size="12" text-anchor="middle"></svg></div>
 步驟Q：要如何增加電壓？<select id="q" data-o="增加串聯的電池個數|增加並聯的電池個數|換一個開關"></select></section>
@@ -81,14 +83,42 @@ v.onpointermove=e=>{if(!drag)return;const [x,y]=pos(e);if(!moved&&Math.hypot(x-d
 v.onpointerup=v.onpointercancel=()=>{if(drag){drag=null;save()}};
 v.addEventListener('touchstart',e=>{if(e.target.closest('[data-i],[data-t]'))e.preventDefault()},{passive:false});
 draw()});
-let on=false,V=0,I=0;
-const gauge=(x,name,val,max,u)=>{const a=(-60+120*val/max)*Math.PI/180;return `<g transform="translate(${x},70)"><rect x="-60" y="-55" width="120" height="100" rx="8" fill="#fff6d6" stroke="#17263a"/><path d="M-43 -5A50 50 0 0 1 43 -5" fill="none" stroke="#17263a" stroke-width="3" stroke-dasharray="2 6"/><line x1="0" y1="20" x2="${50*Math.sin(a)}" y2="${20-50*Math.cos(a)}" stroke="#d22" stroke-width="3"/><text y="38">${name} ${val.toFixed(u=='V'?2:1)} ${u}</text></g>`};
-function lab(){const n=+$('bat').value;let b='';for(let i=0;i<n;i++)b+=`<rect x="${180-n*27+i*54}" y="180" width="48" height="26" fill="#f2b705" stroke="#17263a"/><text x="${204-n*27+i*54}" y="198">1.5V +</text>`;
-$('lab').innerHTML=gauge(75,'伏特計',V,5,'V')+gauge(285,'毫安培計',I,50,'mA')+b+`<path d="M${180-n*27} 193H30V145H150M210 145H330V193H${174+n*27}" fill="none" stroke="${on?'#d22':'#667'}" stroke-width="3"/><rect x="150" y="133" width="60" height="24" fill="#cfe3f5" stroke="#17263a"/><text x="180" y="150">電阻器</text><text x="180" y="224">${on?'開關：接通':'開關：打開'}</text>`;read()}
-function off(){on=false;V=I=0;$('sw').textContent='按下開關';lab()}
-$('bat').onchange=$('sv').onchange=$('sa').onchange=()=>{off();$('msg').textContent=''};
-$('sw').onclick=()=>{if(on)return off();if($('sv').value!='並聯'||$('sa').value!='串聯'){$('msg').textContent='電路接法有誤，請重新檢查兩個電表的接法。';return}
-on=true;const n=+$('bat').value,j=()=>1+(Math.random()-.5)*.012;V=1.5*n*j();I=1500*n/S.R*j();$('sw').textContent='拉起開關';$('msg').textContent='請記錄兩個電表的讀數。';lab()};
+let on=false,V=0,from=null;S.lw=S.lw||[];
+const M={V:{name:'伏特計 V',r:[3,15,30],div:30,step:5,u:'V'},A:{name:'毫安培計 mA',r:[50,500,5000],div:50,step:10,u:''}};
+const T={'V-':[25,178],V0:[70,178],V1:[118,178],V2:[166,178],'A-':[230,178],A0:[275,178],A1:[323,178],A2:[371,178],R1:[140,265],R2:[260,265],'B+':[40,350],'B-':[140,350],S1:[255,350],S2:[355,350]};
+function face(k,f){const m=M[k],at=(r,p)=>{const a=(-50+100*p)*Math.PI/180;return[(97.5+r*Math.sin(a)).toFixed(1),(125-r*Math.cos(a)).toFixed(1)]};
+let h='<rect x="3" y="3" width="189" height="134" rx="6" fill="#fffdf4" stroke="#17263a"/>';
+for(let i=0;i<=m.div;i++)h+=`<path d="M${at(i%m.step?94:91,i/m.div)}L${at(99,i/m.div)}" stroke="#111" stroke-width="${i%m.step?.5:1}"/>`;
+const rows=k=='V'?[[3,'#111'],[15,'#06c'],[30,'#070']]:[[5,'#111'],[50,'#06c'],[500,'#070']];
+rows.forEach(([max,c],j)=>{const r=82-j*13,n=m.div/m.step;for(let i=0;i<=n;i++){const [x,y]=at(r,i/n);h+=`<text x="${x}" y="${+y+2}" font-size="7" fill="${c}">${max*i/n}</text>`}});
+return h+`<text x="97" y="108" font-size="11">${m.name}</text><line x1="97.5" y1="125" x2="${at(97,f)[0]}" y2="${at(97,f)[1]}" stroke="#d00" stroke-width="1.2"/><circle cx="97.5" cy="125" r="6" fill="#17263a"/>`}
+function solve(){const n=+$('bat').value,up={},find=x=>up[x]?find(up[x]):x;S.lw.forEach(([a,b])=>{a=find(a);b=find(b);if(a!=b)up[a]=b});
+const N=[...new Set(Object.keys(T).map(find))],ix=x=>N.indexOf(find(x)),G=N.map(()=>Array(N.length+1).fill(0));
+const add=(a,b,g)=>{const i=ix(a),j=ix(b);if(i==j)return;G[i][i]+=g;G[j][j]+=g;G[i][j]-=g;G[j][i]-=g};
+N.forEach((_,i)=>G[i][i]+=1e-9);add('B+','B-',20);add('R1','R2',1/S.R);if(on)add('S1','S2',1000);
+const wired=x=>S.lw.some(w=>w.includes(x));
+[0,1,2].forEach(j=>{if(wired('V'+j))add('V'+j,'V-',1e-5);if(wired('A'+j))add('A'+j,'A-',100)});
+if(ix('B+')!=ix('B-')){G[ix('B+')][N.length]+=30*n;G[ix('B-')][N.length]-=30*n}
+for(let c=0;c<N.length;c++)for(let r=0;r<N.length;r++)if(r!=c){const q=G[r][c]/G[c][c];for(let k=c;k<=N.length;k++)G[r][k]-=q*G[c][k]}
+const U=x=>G[ix(x)][N.length]/G[ix(x)][ix(x)],f={V:0,A:0};
+[0,1,2].forEach(j=>{if(wired('V'+j))f.V+=(U('V'+j)-U('V-'))/M.V.r[j];if(wired('A'+j))f.A+=(U('A'+j)-U('A-'))*100*1000/M.A.r[j]});
+return{f,short:(1.5*n-(U('B+')-U('B-')))*20>.6,flow:Math.abs(U('R1')-U('R2'))>.05}}
+function lab(){const n=+$('bat').value;let r=solve(),m='';
+if(on&&r.short){on=false;r=solve();m='短路！開關已自動拉起，請檢查接線。'}
+else if(on){const x=Object.values(r.f);m=x.some(v=>v<-.005)?'指針反向偏轉，請檢查正負極。':x.some(v=>v>1.005)?'指針超出範圍，請拉起開關，改接較大的接頭。':r.flow?'':'尚未形成通路，請檢查接線。'}
+$('msg').textContent=m;$('sw').textContent=on?'拉起開關':'按下開關';V=on?1.5*n:0;
+const f={V:Math.max(-.06,Math.min(1.06,r.f.V)),A:Math.max(-.06,Math.min(1.06,r.f.A))};
+let h='';['V','A'].forEach((k,i)=>{const x=i*205;$('big'+k).innerHTML=face(k,f[k]);
+h+=`<g transform="translate(${x})"><rect width="195" height="210" rx="10" fill="#cfd6de" stroke="#17263a"/>${face(k,f[k])}</g>`});
+h+=`<rect x="165" y="252" width="70" height="26" fill="#cfe3f5" stroke="#17263a"/><text x="200" y="270">電阻器</text><path d="M140 265H165M235 265H260" stroke="#17263a" stroke-width="3"/>
+<rect x="55" y="335" width="70" height="30" fill="#f2b705" stroke="#17263a"/><text x="90" y="355">＋${n*1.5}V－</text><path d="M255 350L${on?'355 350':'340 315'}" stroke="#17263a" stroke-width="5"/><text x="305" y="385">開關</text><text x="90" y="385">電池組</text>`;
+h+=S.lw.map(([a,b],i)=>{const p=T[a],q=T[b],d=`M${p}Q${(p[0]+q[0])/2} ${Math.min(395,Math.max(p[1],q[1])+45)} ${q}`;return `<path d="${d}" fill="none" stroke="#a33" stroke-width="3" opacity=".8"/><path data-w="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`}).join('');
+h+=Object.entries(T).map(([k,[x,y]])=>{const meter=k[0]=='V'||k[0]=='A',neg=k[1]=='-',label=meter?(neg?'－':M[k[0]].r[k[1]]>=1000?'5A':M[k[0]].r[k[1]]+(k[0]=='V'?'V':'mA')):'';
+return `<g data-t="${k}" style="cursor:pointer"><circle cx="${x}" cy="${y}" r="15" fill="transparent"/><circle cx="${x}" cy="${y}" r="9" fill="${neg&&meter?'#111':meter?'#d22':'#fff'}" stroke="${from==k?'#f2b705':'#17263a'}" stroke-width="${from==k?6:2}"/><text x="${x}" y="${y+24}">${label}</text></g>`}).join('');
+$('lab').innerHTML=h;read()}
+$('lab').onclick=e=>{const t=e.target.closest('[data-t]'),w=e.target.closest('[data-w]');
+if(t){const k=t.dataset.t;if(from&&from!=k){S.lw.push([from,k]);from=null}else from=from?null:k}else if(w)S.lw.splice(+w.dataset.w,1);else from=null;save();lab()};
+$('bat').onchange=()=>{on=false;lab()};$('sw').onclick=()=>{on=!on;lab()};$('cut').onclick=()=>{S.lw=[];from=null;on=false;save();lab()};
 function graph(){let s='';for(let i=0;i<=10;i++){const y=320-i*30,x=40+i*29;s+=`<path d="M40 ${y}H330M${x} 20V320" stroke="#bcd9e8" fill="none"/><text x="34" y="${y+4}" text-anchor="end">${i*5}</text>`+(i%2?'':`<text x="${x}" y="335" text-anchor="middle">${i/2}</text>`)}
 const P=S.pts.map(([v,i])=>[40+v*58,320-i*6]).sort((a,b)=>a[0]-b[0]);
 s+=`<path d="M40 20V320H330" stroke="#17263a" stroke-width="2" fill="none"/><text x="5" y="12">電流(mA)</text><text x="300" y="352">電壓(V)</text><polyline points="40,320 ${P.join(' ')}" fill="none" stroke="#d22" stroke-width="2"/>`+P.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5"/>`).join('');$('graph').innerHTML=s}
