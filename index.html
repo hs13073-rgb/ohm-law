@@ -112,7 +112,7 @@ D.innerHTML=`<path d="M110 60V135M250 60V88L${250} 88M250 112V135" stroke="#667"
 <rect x="150" y="122" width="60" height="26" fill="#f2b705" stroke="#17263a"/><text id="cells" x="180" y="139"></text>`+
 Object.entries(PT).map(([k,[x,y]])=>`<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#17263a" stroke-width="3"/><text x="${x+(x<180?-42:42)}" y="${y-12}">${NAME[k]}</text>`).join('')+
 `<rect x="85" y="190" width="190" height="225" rx="18" fill="#f2b705" stroke="#17263a" stroke-width="3"/><rect x="105" y="200" width="150" height="46" rx="5" fill="#c5d6bd"/><text id="lcd" x="244" y="234" font-size="30" font-family="monospace" text-anchor="end"></text>
-<circle cx="180" cy="320" r="28" fill="#17263a"/><line id="knob" x1="180" y1="320" x2="180" y2="296" stroke="#fff" stroke-width="5"/>`+
+<text id="warn" x="180" y="176" font-size="14" font-weight="bold" fill="#c00"></text><circle cx="180" cy="320" r="28" fill="#17263a"/><line id="knob" x1="180" y1="320" x2="180" y2="296" stroke="#fff" stroke-width="5"/>`+
 MODE.map(([t,d],i)=>{const q=d*Math.PI/180,x=180+70*Math.sin(q),y=320-54*Math.cos(q);return `<g data-m="${i}" style="cursor:pointer"><rect x="${x-25}" y="${y-13}" width="50" height="26" rx="5" fill="#fff6d6"/><text x="${x}" y="${y+4}">${t}</text></g>`}).join('')+
 `<circle cx="150" cy="392" r="7"/><circle cx="210" cy="392" r="7" fill="#d22"/><text x="125" y="396">COM</text><text x="232" y="396">VΩ</text>`+
 ['k','r'].map(k=>`<path id="w${k}" fill="none" stroke="${probe[k].c}" stroke-width="3" pointer-events="none"/><g id="p${k}" data-p="${k}" style="cursor:grab"><rect x="-22" y="-12" width="44" height="72" fill="transparent"/><path d="M0 0V16" stroke="#999" stroke-width="4"/><rect x="-7" y="16" width="14" height="40" rx="6" fill="${probe[k].c}"/></g>`).join('');
@@ -127,7 +127,7 @@ else if(mode){const node=x=>x=='C'?'A':x=='D'&&on?'B':x;let R=Infinity;
 if(k.at&&r.at){const pair=[node(k.at),node(r.at)].sort().join('');
 if(pair[0]==pair[1])R=0;else if(pair=='AB'){if(on)warn='量電阻前請先拉起開關（斷電）。';else R=S.R}else if(pair=='AD')warn='不可用電阻檔量電池。'}
 const max=[0,200,2000,20000][mode];t=warn?'----':R>=max?'1 .':mode==1?R.toFixed(1):(R/1000).toFixed(mode==2?3:2)}
-$('lcd').textContent=t;if(warn)m.textContent=warn;else if(/電阻檔|量電阻前/.test(m.textContent))m.textContent=''}
+$('lcd').textContent=t;$('warn').textContent=warn?'⚠ '+warn:'';if(warn)m.textContent=warn;else if(/電阻檔|量電阻前/.test(m.textContent))m.textContent=''}
 const pos=e=>{const b=D.getBoundingClientRect(),f=360/b.width;return[(e.clientX-b.left)*f,(e.clientY-b.top)*f]};
 D.onpointerdown=e=>{const m=e.target.closest('[data-m]'),p=e.target.closest('[data-p]');if(m){mode=+m.dataset.m;read()}
 if(p){drag=probe[p.dataset.p];drag.at='';D.setPointerCapture(e.pointerId);e.preventDefault()}};
