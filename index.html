@@ -12,7 +12,8 @@ table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px so
 canvas{width:100%;border:1px dashed #8896a8;border-radius:8px;touch-action:none;display:block}
 svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:manipulation}
 .bd{max-width:460px;margin:10px auto;break-inside:avoid}.bd>svg{border:1px dashed #8896a8;border-radius:8px}
-@media print{.bd{max-width:300px}body{background:#fff;font-size:13px}main{max-width:none;padding:0}section{border:1px solid #ccc;break-inside:avoid}.no{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#graph{max-width:340px}}
+@media(min-width:1000px){main{max-width:1500px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}main>*{margin:0!important;grid-column:2}h1{grid-column:1/-1!important}#exp{grid-column:1!important;grid-row:2/span 12;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}}
+@media print{.bd{max-width:300px}body{background:#fff;font-size:13px}main{max-width:none;padding:0;display:block}main>*{grid-column:auto!important}section{border:1px solid #ccc;break-inside:avoid}.no{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}#graph{max-width:340px}}
 </style></head><body><main>
 <h1>實驗 4·4　歐姆定律</h1>
 <section><div class="g"><label>班級 <input id="cls"></label><label>座號 <input id="no" inputmode="numeric"></label><label>姓名 <input id="name"></label></div></section>
@@ -24,9 +25,9 @@ svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:man
 測量電阻器兩端的電壓，應選用 <select id="mv" data-o="伏特計|毫安培計"></select><br>
 測量通過電阻器的電流，應選用 <select id="ma" data-o="伏特計|毫安培計"></select><br>
 可驗證假設的計畫：<select id="plan" data-o="用1～3個電池，測量不同電壓時通過電阻器的電流|用1～3個電阻器，測量不同電阻時通過電阻器的電流"></select>
-<p class="no">組裝方式：按元件按鈕加入，拖曳移動；依序點兩個圓形端點接線。點元件後可旋轉或刪除，點導線可刪除導線。</p>
+步驟Q：要如何增加電壓？<select id="q" data-o="增加串聯的電池個數|增加並聯的電池個數|換一個開關"></select><br><p class="no">組裝方式：按元件按鈕加入，拖曳移動；依序點兩個圓形端點接線。點元件後可旋轉或刪除，點導線可刪除導線。</p>
 <div class="bd" id="c1"><b>測電壓的電路圖</b></div><div class="bd" id="c2"><b>測電流的電路圖</b></div><div class="bd" id="c3"><b>完整規畫電路圖</b></div></section>
-<section><h2>線上實驗</h2>
+<section id="exp" class="no"><h2>線上實驗</h2>
 <div class="no"><p>依序點兩個接頭接上導線，點導線可拆除。接成通路並按下開關後，依指針位置自行讀數。</p>
 <label>電池個數 <select id="bat"><option>1<option>2<option>3</select></label> <button id="sw">按下開關</button> <button id="cut">拆除全部導線</button>
 <p id="msg" role="status" style="color:#c00;min-height:1.7em;margin:6px 0"></p>
@@ -34,7 +35,7 @@ svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:man
 <p><b>放大讀數</b></p><div class="g"><svg id="bigV" viewBox="0 0 195 140" text-anchor="middle"></svg><svg id="bigA" viewBox="0 0 195 140" text-anchor="middle"></svg></div></div>
 <p><b>三用電表</b>：點旋鈕旁的文字選檔位，拖曳紅、黑測試棒的尖端到圓形接點上。</p>
 <svg id="dmm" viewBox="0 0 360 420" style="max-width:460px;margin:auto;user-select:none;-webkit-user-select:none" font-size="12" text-anchor="middle"></svg></div>
-步驟Q：要如何增加電壓？<select id="q" data-o="增加串聯的電池個數|增加並聯的電池個數|換一個開關"></select></section>
+</section>
 <section><h2>實驗紀錄</h2>
 <table><tr><th>電池個數<th>1個<th>2個<th>3個</tr><tbody id="tb"></tbody></table>
 <p>電流與電壓關係圖：點圖上的位置描點（再點同一點可刪除）。</p>
