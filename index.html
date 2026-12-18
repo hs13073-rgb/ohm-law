@@ -47,7 +47,7 @@ svg{width:100%;display:block}#graph{max-width:460px;margin:auto;touch-action:man
 我的補充說明：<br><input id="memo" style="width:100%"></section>
 <section class="no"><button id="send">繳交學習單</button> <button id="pdf">列印／存成 PDF</button><p id="res" role="status">先繳交，再存成 PDF 上傳 Classroom。</p></section>
 </main><script>
-const GAS_URL='https://script.google.com/macros/s/AKfycbyChbC1uvCTnmxmcYOJYpa0_tyXgO-PbTsGB-M0R9iQJ5SexkdZRJqoNWRCYTks2ly1/exec';
+const GAS_URL='https://script.google.com/macros/s/AKfycby43sTiRDeyjGVFrH9K47HVJ-ZqvSWTjUCbQB3EiV_Wem2c-pTg4GaAwAy3an8X1Wm5/exec';
 const $=id=>document.getElementById(id),KEY='ohm44';
 let S={};try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 S.R=S.R||[100,150,300][Math.random()*3|0];S.pts=S.pts||[];S.f=S.f||{};S.c=S.c||{};
@@ -83,6 +83,9 @@ v.onpointermove=e=>{if(!drag)return;const [x,y]=pos(e);if(!moved&&Math.hypot(x-d
 v.onpointerup=v.onpointercancel=()=>{if(drag){drag=null;save()}};
 v.addEventListener('touchstart',e=>{if(e.target.closest('[data-i],[data-t]'))e.preventDefault()},{passive:false});
 draw()});
+const COL=['#111','#7b4a1e','#d22','#f08a00','#e8c800','#2a9d3a'];
+function res(cx,cy){const t=String(S.R),b=[+t[0],+t[1],t.length-2];
+return `<rect x="${cx-32}" y="${cy-11}" width="64" height="22" rx="11" fill="#e8cf9c" stroke="#8a6d3b"/>`+b.map((c,i)=>`<rect x="${cx-22+i*10}" y="${cy-11}" width="5" height="22" fill="${COL[c]}"/>`).join('')+`<rect x="${cx+18}" y="${cy-11}" width="5" height="22" fill="#d4af37"/>`}
 let on=false,V=0,from=null;S.lw=S.lw||[];
 const M={V:{name:'伏特計 V',r:[3,15,30],div:30,step:5,u:'V'},A:{name:'毫安培計 mA',r:[50,500,5000],div:50,step:10,u:''}};
 const T={'V-':[25,178],V0:[70,178],V1:[118,178],V2:[166,178],'A-':[230,178],A0:[275,178],A1:[323,178],A2:[371,178],R1:[140,265],R2:[260,265],'B+':[40,350],'B-':[140,350],S1:[255,350],S2:[355,350]};
@@ -110,7 +113,7 @@ $('msg').textContent=m;$('sw').textContent=on?'拉起開關':'按下開關';V=on
 const f={V:Math.max(-.06,Math.min(1.06,r.f.V)),A:Math.max(-.06,Math.min(1.06,r.f.A))};
 let h='';['V','A'].forEach((k,i)=>{const x=i*205;$('big'+k).innerHTML=face(k,f[k]);
 h+=`<g transform="translate(${x})"><rect width="195" height="210" rx="10" fill="#cfd6de" stroke="#17263a"/>${face(k,f[k])}</g>`});
-h+=`<rect x="165" y="252" width="70" height="26" fill="#cfe3f5" stroke="#17263a"/><text x="200" y="270">電阻器</text><path d="M140 265H165M235 265H260" stroke="#17263a" stroke-width="3"/>
+h+=`<path d="M140 265H168M232 265H260" stroke="#17263a" stroke-width="3"/>${res(200,265)}<text x="200" y="297">色碼電阻器</text>
 <rect x="55" y="335" width="70" height="30" fill="#f2b705" stroke="#17263a"/><text x="90" y="355">＋${n*1.5}V－</text><path d="M255 350L${on?'355 350':'340 315'}" stroke="#17263a" stroke-width="5"/><text x="305" y="385">開關</text><text x="90" y="385">電池組</text>`;
 h+=S.lw.map(([a,b],i)=>{const p=T[a],q=T[b],d=`M${p}Q${(p[0]+q[0])/2} ${Math.min(395,Math.max(p[1],q[1])+45)} ${q}`;return `<path d="${d}" fill="none" stroke="#a33" stroke-width="3" opacity=".8"/><path data-w="${i}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`}).join('');
 h+=Object.entries(T).map(([k,[x,y]])=>{const meter=k[0]=='V'||k[0]=='A',neg=k[1]=='-',label=meter?(neg?'－':M[k[0]].r[k[1]]>=1000?'5A':M[k[0]].r[k[1]]+(k[0]=='V'?'V':'mA')):'';
@@ -138,7 +141,7 @@ const MODE=[['OFF',-90],['200Ω',-45],['2kΩ',0],['20kΩ',45],['DC 20V',90]];
 const probe={k:{x:40,y:250,c:'#111',jx:150,at:''},r:{x:320,y:250,c:'#d22',jx:210,at:''}};
 let mode=0,drag=null;const D=$('dmm');
 D.innerHTML=`<path d="M110 60V135M250 60V88L${250} 88M250 112V135" stroke="#667" stroke-width="3" fill="none"/><line id="blade" x1="250" y1="112" stroke="#17263a" stroke-width="4"/><text x="290" y="104">開關</text>
-<rect x="145" y="47" width="70" height="26" fill="#cfe3f5" stroke="#17263a"/><path d="M110 60H145M215 60H250M110 135H150M210 135H250" stroke="#667" stroke-width="3"/><text x="180" y="40">電阻器</text>
+${res(180,60)}<path d="M110 60H148M212 60H250M110 135H150M210 135H250" stroke="#667" stroke-width="3"/><text x="180" y="40">電阻器</text>
 <rect x="150" y="122" width="60" height="26" fill="#f2b705" stroke="#17263a"/><text id="cells" x="180" y="139"></text>`+
 Object.entries(PT).map(([k,[x,y]])=>`<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="#17263a" stroke-width="3"/><text x="${x+(x<180?-42:42)}" y="${y-12}">${NAME[k]}</text>`).join('')+
 `<rect x="85" y="190" width="190" height="225" rx="18" fill="#f2b705" stroke="#17263a" stroke-width="3"/><rect x="105" y="200" width="150" height="46" rx="5" fill="#c5d6bd"/><text id="lcd" x="244" y="234" font-size="30" font-family="monospace" text-anchor="end"></text>
